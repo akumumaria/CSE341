@@ -1,294 +1,426 @@
 {
   "swagger": "2.0",
   "info": {
-    "title": "CSE341 API",
-    "version": "1.0.0"
+    "title": "EventHub API",
+    "version": "1.0.0",
+    "description": "Backend service for event management platform - Users can create, browse, update, and delete events, and register for events."
   },
   "host": "cse341-rtep.onrender.com",
   "basePath": "/",
   "schemes": [
     "https"
   ],
-  "securityDefinitions": {
-    "githubOAuth": {
-      "type": "oauth2",
-      "authorizationUrl": "https://github.com/login/oauth/authorize",
-      "flow": "implicit",
-      "scopes": {
-        "user:email": "Access user email address"
-      }
-    }
-  },
   "paths": {
-    "/auth/github": {
+    "/users": {
       "get": {
-        "tags": ["Authentication"],
-        "summary": "Initiate GitHub OAuth login",
-        "responses": {
-          "302": { "description": "Redirect to GitHub" },
-          "500": { "description": "Internal Server Error" }
-        }
-      }
-    },
-    "/auth/github/callback": {
-      "get": {
-        "tags": ["Authentication"],
-        "summary": "GitHub OAuth callback",
-        "responses": {
-          "302": { "description": "Redirect after successful authentication" },
-          "500": { "description": "Internal Server Error" }
-        }
-      }
-    },
-    "/auth/logout": {
-      "get": {
-        "tags": ["Authentication"],
-        "summary": "Logout user",
-        "responses": {
-          "302": { "description": "Redirect to home" },
-          "500": { "description": "Internal Server Error" }
-        }
-      }
-    },
-    "/auth/status": {
-      "get": {
-        "tags": ["Authentication"],
-        "summary": "Check authentication status",
+        "tags": ["Users"],
+        "summary": "Get all users",
+        "description": "Retrieve a list of all users",
         "responses": {
           "200": {
+            "description": "Successful response",
             "schema": {
-              "type": "object",
-              "properties": {
-                "authenticated": { "type": "boolean" },
-                "user": {
-                  "type": "object",
-                  "properties": {
-                    "username": { "type": "string" },
-                    "displayName": { "type": "string" }
-                  }
-                }
-              }
+              "type": "array",
+              "items": { "$ref": "#/definitions/User" }
             }
+          },
+          "500": { "description": "Internal Server Error" }
+        }
+      },
+      "post": {
+        "tags": ["Users"],
+        "summary": "Create a new user",
+        "description": "Create a new user with the provided details",
+        "parameters": [{
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "schema": { "$ref": "#/definitions/UserInput" }
+        }],
+        "responses": {
+          "201": {
+            "description": "User created successfully",
+            "schema": { "$ref": "#/definitions/User" }
+          },
+          "400": { "description": "Validation failed or email already exists" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get user by ID",
+        "description": "Retrieve a specific user by their ID",
+        "parameters": [{
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string",
+          "description": "User ID"
+        }],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "schema": { "$ref": "#/definitions/User" }
+          },
+          "400": { "description": "Invalid user ID" },
+          "404": { "description": "User not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      },
+      "put": {
+        "tags": ["Users"],
+        "summary": "Update a user",
+        "description": "Update an existing user by their ID",
+        "parameters": [
+          { 
+            "name": "id", 
+            "in": "path", 
+            "required": true, 
+            "type": "string",
+            "description": "User ID"
+          },
+          { 
+            "name": "body", 
+            "in": "body", 
+            "required": true, 
+            "schema": { "$ref": "#/definitions/UserInput" } 
           }
+        ],
+        "responses": {
+          "200": {
+            "description": "User updated successfully",
+            "schema": { "$ref": "#/definitions/User" }
+          },
+          "400": { "description": "Validation failed or email already exists" },
+          "404": { "description": "User not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      },
+      "delete": {
+        "tags": ["Users"],
+        "summary": "Delete a user",
+        "description": "Delete a user by their ID",
+        "parameters": [{
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string",
+          "description": "User ID"
+        }],
+        "responses": {
+          "204": { "description": "User deleted successfully" },
+          "400": { "description": "Invalid user ID" },
+          "404": { "description": "User not found" },
+          "500": { "description": "Internal Server Error" }
         }
       }
     },
-    "/contacts": {
+    "/events": {
       "get": {
-        "tags": ["Contacts"],
-        "summary": "Get all contacts",
+        "tags": ["Events"],
+        "summary": "Get all events",
+        "description": "Retrieve a list of all available events",
         "responses": {
           "200": {
+            "description": "Successful response",
             "schema": {
               "type": "array",
-              "items": { "$ref": "#/definitions/Contact" }
+              "items": { "$ref": "#/definitions/Event" }
             }
           },
           "500": { "description": "Internal Server Error" }
         }
       },
       "post": {
-        "tags": ["Contacts"],
-        "summary": "Create a contact (Protected)",
-        "security": [{ "githubOAuth": [] }],
+        "tags": ["Events"],
+        "summary": "Create a new event",
+        "description": "Create a new event with the provided details",
         "parameters": [{
           "name": "body",
           "in": "body",
           "required": true,
-          "schema": { "$ref": "#/definitions/ContactInput" }
+          "schema": { "$ref": "#/definitions/EventInput" }
         }],
         "responses": {
-          "201": { "schema": { "$ref": "#/definitions/Contact" } },
-          "400": { "description": "Validation failed" },
-          "401": { "description": "Unauthorized - authentication required" },
+          "201": {
+            "description": "Event created successfully",
+            "schema": { "$ref": "#/definitions/Event" }
+          },
+          "400": { "description": "Validation failed or missing required fields" },
           "500": { "description": "Internal Server Error" }
         }
       }
     },
-    "/contacts/{id}": {
+    "/events/{id}": {
       "get": {
-        "tags": ["Contacts"],
-        "summary": "Get contact by ID",
+        "tags": ["Events"],
+        "summary": "Get event by ID",
+        "description": "Retrieve a specific event by its ID",
         "parameters": [{
           "name": "id",
           "in": "path",
           "required": true,
-          "type": "string"
+          "type": "string",
+          "description": "Event ID"
         }],
         "responses": {
-          "200": { "schema": { "$ref": "#/definitions/Contact" } },
-          "404": { "description": "Not found" },
+          "200": {
+            "description": "Successful response",
+            "schema": { "$ref": "#/definitions/Event" }
+          },
+          "400": { "description": "Invalid event ID" },
+          "404": { "description": "Event not found" },
           "500": { "description": "Internal Server Error" }
         }
       },
       "put": {
-        "tags": ["Contacts"],
-        "summary": "Update contact (Protected)",
-        "security": [{ "githubOAuth": [] }],
+        "tags": ["Events"],
+        "summary": "Update an event",
+        "description": "Update an existing event by its ID",
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "type": "string" },
-          { "name": "body", "in": "body", "required": true, "schema": { "$ref": "#/definitions/ContactInput" } }
+          { 
+            "name": "id", 
+            "in": "path", 
+            "required": true, 
+            "type": "string",
+            "description": "Event ID"
+          },
+          { 
+            "name": "body", 
+            "in": "body", 
+            "required": true, 
+            "schema": { "$ref": "#/definitions/EventInput" } 
+          }
         ],
         "responses": {
-          "200": { "schema": { "$ref": "#/definitions/Contact" } },
-          "400": { "description": "Validation failed" },
-          "401": { "description": "Unauthorized - authentication required" },
-          "404": { "description": "Not found" },
+          "200": {
+            "description": "Event updated successfully",
+            "schema": { "$ref": "#/definitions/Event" }
+          },
+          "400": { "description": "Validation failed or invalid event ID" },
+          "404": { "description": "Event not found" },
           "500": { "description": "Internal Server Error" }
         }
       },
       "delete": {
-        "tags": ["Contacts"],
-        "summary": "Delete contact (Protected)",
-        "security": [{ "githubOAuth": [] }],
+        "tags": ["Events"],
+        "summary": "Delete an event",
+        "description": "Delete an event by its ID",
         "parameters": [{
           "name": "id",
           "in": "path",
           "required": true,
-          "type": "string"
+          "type": "string",
+          "description": "Event ID"
         }],
         "responses": {
-          "204": { "description": "Deleted" },
-          "401": { "description": "Unauthorized - authentication required" },
-          "404": { "description": "Not found" },
+          "204": { "description": "Event deleted successfully" },
+          "400": { "description": "Invalid event ID" },
+          "404": { "description": "Event not found" },
           "500": { "description": "Internal Server Error" }
         }
       }
     },
-    "/products": {
+    "/registrations": {
       "get": {
-        "tags": ["Products"],
-        "summary": "Get all products",
+        "tags": ["Registrations"],
+        "summary": "Get all registrations",
+        "description": "Retrieve a list of all event registrations with populated user and event details",
         "responses": {
           "200": {
+            "description": "Successful response",
             "schema": {
               "type": "array",
-              "items": { "$ref": "#/definitions/Product" }
+              "items": { "$ref": "#/definitions/Registration" }
             }
           },
           "500": { "description": "Internal Server Error" }
         }
       },
       "post": {
-        "tags": ["Products"],
-        "summary": "Create a product (Protected)",
-        "security": [{ "githubOAuth": [] }],
+        "tags": ["Registrations"],
+        "summary": "Create a new registration",
+        "description": "Register a user for an event. User name and email are automatically populated from the user ID.",
         "parameters": [{
           "name": "body",
           "in": "body",
           "required": true,
-          "schema": { "$ref": "#/definitions/ProductInput" }
+          "schema": { "$ref": "#/definitions/RegistrationInput" }
         }],
         "responses": {
-          "201": { "schema": { "$ref": "#/definitions/Product" } },
-          "400": { "description": "Validation failed" },
-          "401": { "description": "Unauthorized - authentication required" },
+          "201": {
+            "description": "Registration created successfully",
+            "schema": { "$ref": "#/definitions/Registration" }
+          },
+          "400": { "description": "Validation failed, missing required fields, or invalid user/event ID" },
           "500": { "description": "Internal Server Error" }
         }
       }
     },
-    "/products/{id}": {
+    "/registrations/{id}": {
       "get": {
-        "tags": ["Products"],
-        "summary": "Get product by ID",
+        "tags": ["Registrations"],
+        "summary": "Get registration by ID",
+        "description": "Retrieve a specific registration by its ID with populated user and event details",
         "parameters": [{
           "name": "id",
           "in": "path",
           "required": true,
-          "type": "string"
+          "type": "string",
+          "description": "Registration ID"
         }],
         "responses": {
-          "200": { "schema": { "$ref": "#/definitions/Product" } },
-          "404": { "description": "Not found" },
+          "200": {
+            "description": "Successful response",
+            "schema": { "$ref": "#/definitions/Registration" }
+          },
+          "400": { "description": "Invalid registration ID" },
+          "404": { "description": "Registration not found" },
           "500": { "description": "Internal Server Error" }
         }
       },
       "put": {
-        "tags": ["Products"],
-        "summary": "Update product (Protected)",
-        "security": [{ "githubOAuth": [] }],
+        "tags": ["Registrations"],
+        "summary": "Update a registration",
+        "description": "Update an existing registration by its ID",
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "type": "string" },
-          { "name": "body", "in": "body", "required": true, "schema": { "$ref": "#/definitions/ProductInput" } }
+          { 
+            "name": "id", 
+            "in": "path", 
+            "required": true, 
+            "type": "string",
+            "description": "Registration ID"
+          },
+          { 
+            "name": "body", 
+            "in": "body", 
+            "required": true, 
+            "schema": { "$ref": "#/definitions/RegistrationInput" } 
+          }
         ],
         "responses": {
-          "200": { "schema": { "$ref": "#/definitions/Product" } },
-          "400": { "description": "Validation failed" },
-          "401": { "description": "Unauthorized - authentication required" },
-          "404": { "description": "Not found" },
+          "200": {
+            "description": "Registration updated successfully",
+            "schema": { "$ref": "#/definitions/Registration" }
+          },
+          "400": { "description": "Validation failed or invalid registration ID" },
+          "404": { "description": "Registration not found" },
           "500": { "description": "Internal Server Error" }
         }
       },
       "delete": {
-        "tags": ["Products"],
-        "summary": "Delete product (Protected)",
-        "security": [{ "githubOAuth": [] }],
+        "tags": ["Registrations"],
+        "summary": "Delete a registration",
+        "description": "Cancel/delete a registration by its ID",
         "parameters": [{
           "name": "id",
           "in": "path",
           "required": true,
-          "type": "string"
+          "type": "string",
+          "description": "Registration ID"
         }],
         "responses": {
-          "204": { "description": "Deleted" },
-          "401": { "description": "Unauthorized - authentication required" },
-          "404": { "description": "Not found" },
+          "204": { "description": "Registration deleted successfully" },
+          "400": { "description": "Invalid registration ID" },
+          "404": { "description": "Registration not found" },
+          "500": { "description": "Internal Server Error" }
+        }
+      }
+    },
+    "/registrations/user/{userId}": {
+      "get": {
+        "tags": ["Registrations"],
+        "summary": "Get registrations by user ID",
+        "description": "Retrieve all registrations for a specific user with populated event details",
+        "parameters": [{
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "type": "string",
+          "description": "User ID"
+        }],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "schema": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/Registration" }
+            }
+          },
           "500": { "description": "Internal Server Error" }
         }
       }
     }
   },
   "definitions": {
-    "Contact": {
-      "type": "object",
-      "properties": {
-        "_id": { "type": "string" },
-        "firstName": { "type": "string" },
-        "lastName": { "type": "string" },
-        "email": { "type": "string" },
-        "phone": { "type": "string" },
-        "address": { "type": "string" },
-        "dateOfBirth": { "type": "string", "format": "date" },
-        "role": { "type": "string" }
-      }
-    },
-    "ContactInput": {
-      "type": "object",
-      "required": ["firstName", "lastName", "email", "phone", "address", "dateOfBirth", "role"],
-      "properties": {
-        "firstName": { "type": "string" },
-        "lastName": { "type": "string" },
-        "email": { "type": "string" },
-        "phone": { "type": "string" },
-        "address": { "type": "string" },
-        "dateOfBirth": { "type": "string", "format": "date" },
-        "role": { "type": "string" }
-      }
-    },
-    "Product": {
+    "User": {
       "type": "object",
       "properties": {
         "_id": { "type": "string" },
         "name": { "type": "string" },
-        "description": { "type": "string" },
-        "price": { "type": "number" },
-        "category": { "type": "string" },
-        "stock": { "type": "integer" },
-        "sku": { "type": "string" },
-        "brand": { "type": "string" }
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
       }
     },
-    "ProductInput": {
+    "UserInput": {
       "type": "object",
-      "required": ["name", "description", "price", "category", "stock", "sku", "brand"],
+      "required": ["name", "email"],
       "properties": {
         "name": { "type": "string" },
+        "email": { "type": "string" }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "properties": {
+        "_id": { "type": "string" },
+        "title": { "type": "string" },
         "description": { "type": "string" },
-        "price": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "location": { "type": "string" },
+        "capacity": { "type": "integer" },
+        "organizer": { "type": "string" },
         "category": { "type": "string" },
-        "stock": { "type": "integer" },
-        "sku": { "type": "string" },
-        "brand": { "type": "string" }
+        "price": { "type": "number" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "EventInput": {
+      "type": "object",
+      "required": ["title", "description", "date", "location", "capacity", "organizer", "category", "price"],
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "location": { "type": "string" },
+        "capacity": { "type": "integer", "minimum": 1 },
+        "organizer": { "type": "string" },
+        "category": { "type": "string" },
+        "price": { "type": "number", "minimum": 0 },
+        "imageUrl": { "type": "string" }
+      }
+    },
+    "Registration": {
+      "type": "object",
+      "properties": {
+        "_id": { "type": "string" },
+        "eventId": { "type": "string" },
+        "userId": { "type": "string" },
+        "registrationDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["confirmed", "cancelled"] }
+      }
+    },
+    "RegistrationInput": {
+      "type": "object",
+      "required": ["eventId", "userId"],
+      "properties": {
+        "eventId": { "type": "string", "description": "MongoDB ObjectId of the event" },
+        "userId": { "type": "string", "description": "MongoDB ObjectId of the user" },
+        "status": { "type": "string", "enum": ["confirmed", "cancelled"], "default": "confirmed" }
       }
     }
   }
